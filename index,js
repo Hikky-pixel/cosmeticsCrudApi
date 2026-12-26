@@ -1,0 +1,341 @@
+
+const express = require("express");
+
+const app = express();
+const PORT = 30045;
+
+app.use(express.json());
+
+// Initial product data
+let products = [
+  {
+    id: 1,
+    name: "Olive Oil Relaxer",
+    brand: "ORS",
+    category: "Hair Relaxer",
+    size: "250g",
+    price: 9500,
+    quantity: 20,
+    description: "Hair relaxer formulated to straighten and condition hair.",
+    ingredients: "Olive oil and conditioning agents",
+    suitability: "Normal hair"
+  },
+  {
+    id: 2,
+    name: "Deep Moisturizing Conditioner",
+    brand: "MegaGrowth",
+    category: "Hair Conditioner",
+    size: "355ml",
+    price: 7800,
+    quantity: 18,
+    description: "Conditioner designed to soften hair and improve manageability.",
+    ingredients: "Shea butter and conditioning agents",
+    suitability: "Dry and damaged hair"
+  },
+  {
+    id: 3,
+    name: "Epsom Salt Body Wash",
+    brand: "Dr Teal's",
+    category: "Body Wash",
+    size: "1000ml",
+    price: 18000,
+    quantity: 15,
+    description: "Cleansing body wash for a refreshing bathing experience.",
+    ingredients: "Epsom salt and cleansing agents",
+    suitability: "All skin types"
+  },
+  {
+    id: 4,
+    name: "Cocoa Butter Body Lotion",
+    brand: "NIVEA",
+    category: "Body Lotion",
+    size: "400ml",
+    price: 12500,
+    quantity: 25,
+    description: "Moisturising lotion that helps soften dry skin.",
+    ingredients: "Cocoa butter and moisturising agents",
+    suitability: "Dry skin"
+  },
+  {
+    id: 5,
+    name: "Beauty Bar Soap",
+    brand: "Dove",
+    category: "Bath Soap",
+    size: "135g",
+    price: 3500,
+    quantity: 40,
+    description: "Beauty cleansing bar for everyday skin cleansing.",
+    ingredients: "Cleansing agents and moisturisers",
+    suitability: "All skin types"
+  },
+  {
+    id: 6,
+    name: "Moisturising Cream",
+    brand: "CeraVe",
+    category: "Body Cream",
+    size: "454g",
+    price: 28000,
+    quantity: 12,
+    description: "Moisturising cream designed to help restore the skin barrier.",
+    ingredients: "Ceramides and hyaluronic acid",
+    suitability: "Dry and sensitive skin"
+  },
+  {
+    id: 7,
+    name: "Shea Butter Shampoo",
+    brand: "SheaMoisture",
+    category: "Shampoo",
+    size: "384ml",
+    price: 16500,
+    quantity: 14,
+    description: "Cleansing shampoo formulated to moisturise dry hair.",
+    ingredients: "Shea butter and coconut oil",
+    suitability: "Dry and curly hair"
+  },
+  {
+    id: 8,
+    name: "Vitamin C Facial Cleanser",
+    brand: "Garnier",
+    category: "Facial Cleanser",
+    size: "200ml",
+    price: 10500,
+    quantity: 22,
+    description: "Facial cleanser for removing dirt and daily impurities.",
+    ingredients: "Vitamin C and cleansing agents",
+    suitability: "Normal skin"
+  },
+  {
+    id: 9,
+    name: "Petroleum Jelly",
+    brand: "Vaseline",
+    category: "Skin Protectant",
+    size: "250ml",
+    price: 6000,
+    quantity: 30,
+    description: "Skin protectant that helps lock in moisture.",
+    ingredients: "Petrolatum",
+    suitability: "Dry skin"
+  },
+  {
+    id: 10,
+    name: "Aloe Vera Gel",
+    brand: "Fruit of the Earth",
+    category: "Moisturising Gel",
+    size: "340g",
+    price: 14000,
+    quantity: 16,
+    description: "Aloe vera gel for moisturising and refreshing the skin.",
+    ingredients: "Aloe vera gel",
+    suitability: "All skin types"
+  },
+  {
+    id: 11,
+    name: "Anti-Dandruff Shampoo",
+    brand: "Head & Shoulders",
+    category: "Shampoo",
+    size: "400ml",
+    price: 11500,
+    quantity: 19,
+    description: "Shampoo formulated to cleanse the scalp and help control dandruff.",
+    ingredients: "Cleansing agents and anti-dandruff ingredients",
+    suitability: "Dandruff-prone scalp"
+  },
+  {
+    id: 12,
+    name: "Cocoa Butter Skin Therapy Oil",
+    brand: "Palmer's",
+    category: "Body Oil",
+    size: "150ml",
+    price: 17500,
+    quantity: 10,
+    description: "Moisturising body oil for improving skin softness.",
+    ingredients: "Cocoa butter and vitamin E",
+    suitability: "Dry skin"
+  }
+];
+
+// Generate the next available product ID
+let nextId = Math.max(...products.map(product => product.id)) + 1;
+
+// Validate product information
+function isValidProduct(product) {
+  if (!product || typeof product !== "object" || Array.isArray(product)) {
+    return false;
+  }
+
+  const {
+    name,
+    brand,
+    category,
+    size,
+    price,
+    quantity,
+    description,
+    ingredients,
+    suitability
+  } = product;
+
+  return (
+    typeof name === "string" && name.trim() !== "" &&
+    typeof brand === "string" && brand.trim() !== "" &&
+    typeof category === "string" && category.trim() !== "" &&
+    typeof size === "string" && size.trim() !== "" &&
+    typeof price === "number" && Number.isFinite(price) && price >= 0 &&
+    Number.isInteger(quantity) && quantity >= 0 &&
+    typeof description === "string" && description.trim() !== "" &&
+    typeof ingredients === "string" && ingredients.trim() !== "" &&
+    typeof suitability === "string" && suitability.trim() !== ""
+  );
+}
+
+// CREATE a product
+app.post("/products", (req, res) => {
+  if (!isValidProduct(req.body)) {
+    return res.status(400).json({
+      message: "Invalid product information. Please provide all required fields."
+    });
+  }
+
+  const {
+    name,
+    brand,
+    category,
+    size,
+    price,
+    quantity,
+    description,
+    ingredients,
+    suitability
+  } = req.body;
+
+  const newProduct = {
+    id: nextId++,
+    name: name.trim(),
+    brand: brand.trim(),
+    category: category.trim(),
+    size: size.trim(),
+    price,
+    quantity,
+    description: description.trim(),
+    ingredients: ingredients.trim(),
+    suitability: suitability.trim()
+  };
+
+  products.push(newProduct);
+
+  return res.status(201).json({
+    message: "Product created successfully.",
+    product: newProduct
+  });
+});
+
+// READ all products
+app.get("/products", (req, res) => {
+  return res.status(200).json(products);
+});
+
+// READ one product
+app.get("/products/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({
+      message: "Please provide a valid product ID."
+    });
+  }
+
+  const product = products.find(item => item.id === id);
+
+  if (!product) {
+    return res.status(404).json({
+      message: "Product not found."
+    });
+  }
+
+  return res.status(200).json(product);
+});
+
+// UPDATE a product
+app.put("/products/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({
+      message: "Please provide a valid product ID."
+    });
+  }
+
+  const product = products.find(item => item.id === id);
+
+  if (!product) {
+    return res.status(404).json({
+      message: "Product not found."
+    });
+  }
+
+  if (!isValidProduct(req.body)) {
+    return res.status(400).json({
+      message: "Invalid product information. Please provide all required fields."
+    });
+  }
+
+  const {
+    name,
+    brand,
+    category,
+    size,
+    price,
+    quantity,
+    description,
+    ingredients,
+    suitability
+  } = req.body;
+
+  Object.assign(product, {
+    name: name.trim(),
+    brand: brand.trim(),
+    category: category.trim(),
+    size: size.trim(),
+    price,
+    quantity,
+    description: description.trim(),
+    ingredients: ingredients.trim(),
+    suitability: suitability.trim()
+  });
+
+  return res.status(200).json({
+    message: "Product updated successfully.",
+    product: product
+  });
+});
+
+// DELETE a product
+app.delete("/products/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({
+      message: "Please provide a valid product ID."
+    });
+  }
+
+  const productIndex = products.findIndex(item => item.id === id);
+
+  if (productIndex === -1) {
+    return res.status(404).json({
+      message: "Product not found."
+    });
+  }
+
+  const deletedProduct = products.splice(productIndex, 1);
+
+  return res.status(200).json({
+    message: "Product deleted successfully.",
+    product: deletedProduct[0]
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
+});
+
